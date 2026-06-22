@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise AI Governance Registry</title>
+  <style>
+    :root {
+      --knime-yellow: #F9C440;
+      --knime-dark: #1E293B;
+      --knime-mid: #334155;
+      --knime-light: #F1F5F9;
+      --knime-border: #E2E8F0;
+      --status-approved: #22C55E;
+      --status-review: #F59E0B;
+      --status-pending: #94A3B8;
+      --status-rejected: #EF4444;
+      --risk-low: #22C55E;
+      --risk-medium: #F59E0B;
+      --risk-high: #EF4444;
+      --risk-critical: #9333EA;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--knime-light); color: var(--knime-dark); }
+
+    /* Header */
+    header {
+      background: var(--knime-dark);
+      color: #fff;
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,.3);
+    }
+    .logo { display: flex; align-items: center; gap: .75rem; }
+    .logo-mark {
+      width: 32px; height: 32px; background: var(--knime-yellow);
+      border-radius: 6px; display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 18px; color: var(--knime-dark);
+    }
+    .logo-text { font-size: 1rem; font-weight: 600; letter-spacing: .02em; }
+    .logo-sub { font-size: .75rem; color: #94A3B8; }
+    header nav { display: flex; gap: 1.5rem; font-size: .85rem; color: #CBD5E1; }
+    header nav a { color: inherit; text-decoration: none; cursor: pointer; }
+    header nav a:hover, header nav a.active { color: var(--knime-yellow); }
+
+    /* Layout */
+    .page { display: flex; min-height: calc(100vh - 60px); }
+    aside {
+      width: 220px; flex-shrink: 0; background: #fff;
+      border-right: 1px solid var(--knime-border);
+      padding: 1.5rem 1rem;
+    }
+    aside h3 { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: #94A3B8; margin-bottom: .75rem; }
+    .side-item {
+      display: flex; align-items: center; gap: .5rem;
+      padding: .45rem .75rem; border-radius: 6px;
+      font-size: .85rem; cursor: pointer; color: var(--knime-mid);
+      margin-bottom: 2px;
+    }
+    .side-item:hover, .side-item.active { background: var(--knime-yellow); color: var(--knime-dark); font-weight: 600; }
+    .side-icon { width: 18px; height: 18px; }
+
+    main { flex: 1; padding: 1.5rem 2rem; overflow-x: auto; }
+
+    /* KPI cards */
+    .kpi-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin-bottom: 1.5rem; }
+    .kpi {
+      background: #fff; border-radius: 10px; padding: 1rem 1.25rem;
+      border: 1px solid var(--knime-border);
+      display: flex; flex-direction: column; gap: .25rem;
+    }
+    .kpi-label { font-size: .75rem; color: #94A3B8; text-transform: uppercase; letter-spacing: .06em; }
+    .kpi-value { font-size: 2rem; font-weight: 700; line-height: 1; }
+    .kpi-sub { font-size: .75rem; color: #64748B; }
+    .kpi.yellow .kpi-value { color: #D97706; }
+    .kpi.green .kpi-value { color: #16A34A; }
+    .kpi.red .kpi-value { color: #DC2626; }
+    .kpi.purple .kpi-value { color: #7C3AED; }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap;
+    }
+    .toolbar h2 { font-size: 1.1rem; font-weight: 700; flex: 1; }
+    .search-box {
+      display: flex; align-items: center; gap: .5rem;
+      border: 1px solid var(--knime-border); border-radius: 8px;
+      padding: .4rem .75rem; background: #fff; width: 220px;
+    }
+    .search-box input { border: none; outline: none; font-size: .85rem; width: 100%; }
+    .filter-btn {
+      display: flex; align-items: center; gap: .35rem;
+      border: 1px solid var(--knime-border); border-radius: 8px;
+      padding: .4rem .75rem; background: #fff; font-size: .85rem; cursor: pointer;
+      color: var(--knime-mid);
+    }
+    .filter-btn:hover { border-color: var(--knime-yellow); }
+    .btn-primary {
+      background: var(--knime-yellow); color: var(--knime-dark);
+      border: none; border-radius: 8px; padding: .45rem 1rem;
+      font-size: .85rem; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; gap: .4rem;
+    }
+    .btn-primary:hover { opacity: .9; }
+
+    /* Filter pills */
+    .filter-bar { display: flex; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .pill {
+      padding: .25rem .75rem; border-radius: 20px; font-size: .78rem; cursor: pointer;
+      border: 1px solid var(--knime-border); background: #fff; color: #64748B;
+    }
+    .pill.active { background: var(--knime-dark); color: #fff; border-color: var(--knime-dark); }
+
+    /* Registry table */
+    .card {
+      background: #fff; border-radius: 12px;
+      border: 1px solid var(--knime-border); overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+    thead tr { background: #F8FAFC; }
+    th {
+      text-align: left; padding: .75rem 1rem;
+      font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: #94A3B8;
+      border-bottom: 1px solid var(--knime-border); white-space: nowrap;
+    }
+    td { padding: .75rem 1rem; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #FAFBFF; }
+
+    .model-name { font-weight: 600; color: var(--knime-dark); }
+    .model-id { font-size: .72rem; color: #94A3B8; }
+    .bu-tag {
+      display: inline-block; padding: .15rem .5rem; border-radius: 4px;
+      font-size: .72rem; font-weight: 600; background: #EFF6FF; color: #3B82F6;
+    }
+    .bu-tag.finance { background: #F0FDF4; color: #16A34A; }
+    .bu-tag.hr { background: #FFF7ED; color: #EA580C; }
+    .bu-tag.ops { background: #FAF5FF; color: #7C3AED; }
+    .bu-tag.legal { background: #FFF1F2; color: #BE123C; }
+    .bu-tag.it { background: #F0F9FF; color: #0284C7; }
+    .bu-tag.marketing { background: #FEFCE8; color: #A16207; }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: .3rem;
+      padding: .2rem .6rem; border-radius: 20px; font-size: .75rem; font-weight: 600;
+    }
+    .status-badge::before { content:''; width: 6px; height: 6px; border-radius: 50%; }
+    .status-badge.approved { background: #F0FDF4; color: #16A34A; }
+    .status-badge.approved::before { background: var(--status-approved); }
+    .status-badge.in-review { background: #FFFBEB; color: #D97706; }
+    .status-badge.in-review::before { background: var(--status-review); }
+    .status-badge.pending { background: #F1F5F9; color: #64748B; }
+    .status-badge.pending::before { background: var(--status-pending); }
+    .status-badge.rejected { background: #FFF1F2; color: #BE123C; }
+    .status-badge.rejected::before { background: var(--status-rejected); }
+
+    .risk-badge {
+      display: inline-block; padding: .15rem .55rem; border-radius: 4px;
+      font-size: .72rem; font-weight: 700;
+    }
+    .risk-badge.low { background: #F0FDF4; color: #16A34A; }
+    .risk-badge.medium { background: #FFFBEB; color: #D97706; }
+    .risk-badge.high { background: #FFF1F2; color: #DC2626; }
+    .risk-badge.critical { background: #FAF5FF; color: #7C3AED; }
+
+    .workflow-steps {
+      display: flex; gap: 3px; align-items: center;
+    }
+    .ws {
+      width: 20px; height: 8px; border-radius: 3px; background: #E2E8F0;
+    }
+    .ws.done { background: #22C55E; }
+    .ws.active { background: var(--knime-yellow); }
+    .ws.fail { background: #EF4444; }
+
+    .actions { display: flex; gap: .4rem; }
+    .icon-btn {
+      width: 28px; height: 28px; border: 1px solid var(--knime-border);
+      border-radius: 6px; background: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: .85rem;
+    }
+    .icon-btn:hover { background: var(--knime-yellow); border-color: var(--knime-yellow); }
+
+    /* Bottom panels */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .panel-title { font-size: .9rem; font-weight: 700; padding: 1rem 1.25rem; border-bottom: 1px solid var(--knime-border); }
+
+    /* Timeline */
+    .timeline { padding: 1rem 1.25rem; }
+    .tl-item { display: flex; gap: .75rem; margin-bottom: .85rem; }
+    .tl-dot {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: .75rem;
+    }
+    .tl-dot.green { background: #F0FDF4; color: #16A34A; border: 2px solid #22C55E; }
+    .tl-dot.yellow { background: #FFFBEB; color: #D97706; border: 2px solid #F59E0B; }
+    .tl-dot.red { background: #FFF1F2; color: #DC2626; border: 2px solid #EF4444; }
+    .tl-dot.blue { background: #EFF6FF; color: #3B82F6; border: 2px solid #3B82F6; }
+    .tl-text .tl-main { font-size: .83rem; font-weight: 600; }
+    .tl-text .tl-meta { font-size: .75rem; color: #94A3B8; }
+
+    /* Workflow pipeline */
+    .pipeline { padding: 1rem 1.25rem; }
+    .pipeline-step {
+      display: flex; align-items: center; gap: .75rem;
+      padding: .6rem .85rem; border-radius: 8px; margin-bottom: .4rem;
+      border: 1px solid var(--knime-border); background: #FAFAFA;
+    }
+    .pipeline-step.done { border-color: #22C55E; background: #F0FDF4; }
+    .pipeline-step.active { border-color: #F59E0B; background: #FFFBEB; }
+    .pipeline-step.wait { opacity: .5; }
+    .step-icon { font-size: 1rem; }
+    .step-info { flex: 1; }
+    .step-name { font-size: .83rem; font-weight: 600; }
+    .step-owner { font-size: .72rem; color: #94A3B8; }
+    .step-status { font-size: .72rem; font-weight: 600; }
+    .step-status.done { color: #16A34A; }
+    .step-status.active { color: #D97706; }
+    .step-status.wait { color: #94A3B8; }
+
+    /* Modal */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.4); z-index: 200;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 14px; width: 620px; max-width: 95vw;
+      max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,.2);
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--knime-border);
+    }
+    .modal-header h2 { font-size: 1rem; font-weight: 700; }
+    .modal-close { font-size: 1.2rem; cursor: pointer; color: #94A3B8; background: none; border: none; }
+    .modal-body { padding: 1.25rem 1.5rem; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+    .field label { display: block; font-size: .78rem; color: #64748B; margin-bottom: .35rem; font-weight: 600; }
+    .field input, .field select, .field textarea {
+      width: 100%; border: 1px solid var(--knime-border); border-radius: 8px;
+      padding: .45rem .75rem; font-size: .85rem; outline: none;
+      font-family: inherit;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--knime-yellow); }
+    .field textarea { resize: vertical; min-height: 70px; }
+    .modal-footer {
+      display: flex; justify-content: flex-end; gap: .75rem;
+      padding: 1rem 1.5rem; border-top: 1px solid var(--knime-border);
+    }
+    .btn-secondary {
+      padding: .45rem 1rem; border-radius: 8px; font-size: .85rem;
+      border: 1px solid var(--knime-border); background: #fff; cursor: pointer; color: #64748B;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      background: var(--knime-dark); color: #fff; padding: .75rem 1.25rem;
+      border-radius: 10px; font-size: .85rem; font-weight: 500;
+      display: flex; align-items: center; gap: .5rem;
+      transform: translateY(80px); opacity: 0; transition: all .3s;
+      z-index: 300;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .kpi-row { grid-template-columns: repeat(2,1fr); }
+      .two-col { grid-template-columns: 1fr; }
+      aside { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">K</div>
+    <div>
+      <div class="logo-text">KNIME · AI Governance Registry</div>
+      <div class="logo-sub">Enterprise Workflow Alignment</div>
+    </div>
+  </div>
+  <nav>
+    <a class="active">Registry</a>
+    <a>Workflows</a>
+    <a>Reports</a>
+    <a>Settings</a>
+  </nav>
+</header>
+
+<div class="page">
+
+  <!-- Sidebar -->
+  <aside>
+    <h3>Business Units</h3>
+    <div class="side-item active" onclick="filterBU('all',this)">
+      <span>🏢</span> All Units
+    </div>
+    <div class="side-item" onclick="filterBU('Finance',this)">
+      <span>💰</span> Finance
+    </div>
+    <div class="side-item" onclick="filterBU('HR',this)">
+      <span>👥</span> Human Resources
+    </div>
+    <div class="side-item" onclick="filterBU('Operations',this)">
+      <span>⚙️</span> Operations
+    </div>
+    <div class="side-item" onclick="filterBU('Legal',this)">
+      <span>⚖️</span> Legal &amp; Compliance
+    </div>
+    <div class="side-item" onclick="filterBU('IT',this)">
+      <span>💻</span> IT &amp; Engineering
+    </div>
+    <div class="side-item" onclick="filterBU('Marketing',this)">
+      <span>📣</span> Marketing
+    </div>
+
+    <h3 style="margin-top:1.5rem">Governance Stage</h3>
+    <div class="side-item" onclick="filterStatus('all',this)">📋 All Stages</div>
+    <div class="side-item" onclick="filterStatus('approved',this)">✅ Approved</div>
+    <div class="side-item" onclick="filterStatus('in-review',this)">🔍 In Review</div>
+    <div class="side-item" onclick="filterStatus('pending',this)">⏳ Pending</div>
+    <div class="side-item" onclick="filterStatus('rejected',this)">❌ Rejected</div>
+  </aside>
+
+  <main>
+
+    <!-- KPIs -->
+    <div class="kpi-row">
+      <div class="kpi green">
+        <div class="kpi-label">Approved Models</div>
+        <div class="kpi-value" id="kpi-approved">12</div>
+        <div class="kpi-sub">↑ 3 this quarter</div>
+      </div>
+      <div class="kpi yellow">
+        <div class="kpi-label">In Review</div>
+        <div class="kpi-value" id="kpi-review">7</div>
+        <div class="kpi-sub">Avg. 4.2 days in queue</div>
+      </div>
+      <div class="kpi red">
+        <div class="kpi-label">High / Critical Risk</div>
+        <div class="kpi-value" id="kpi-risk">4</div>
+        <div class="kpi-sub">Requires escalation</div>
+      </div>
+      <div class="kpi purple">
+        <div class="kpi-label">Business Units</div>
+        <div class="kpi-value">6</div>
+        <div class="kpi-sub">Across enterprise</div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <h2>AI Use Case Registry</h2>
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" placeholder="Search models…" id="search-input" oninput="applyFilters()" />
+      </div>
+      <div class="filter-btn">⬇ Export</div>
+      <button class="btn-primary" onclick="openModal()">+ Register Use Case</button>
+    </div>
+
+    <!-- Filter pills -->
+    <div class="filter-bar" id="risk-pills">
+      <span class="pill active" onclick="filterRisk('all',this)">All Risks</span>
+      <span class="pill" onclick="filterRisk('low',this)">Low</span>
+      <span class="pill" onclick="filterRisk('medium',this)">Medium</span>
+      <span class="pill" onclick="filterRisk('high',this)">High</span>
+      <span class="pill" onclick="filterRisk('critical',this)">Critical</span>
+    </div>
+
+    <!-- Registry Table -->
+    <div class="card">
+      <table id="registry-table">
+        <thead>
+          <tr>
+            <th>Use Case / Model</th>
+            <th>Business Unit</th>
+            <th>Owner</th>
+            <th>Risk Level</th>
+            <th>Gov. Status</th>
+            <th>Workflow Progress</th>
+            <th>Last Updated</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="registry-body">
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Bottom panels -->
+    <div class="two-col">
+
+      <!-- Activity Timeline -->
+      <div class="card">
+        <div class="panel-title">📋 Recent Governance Activity</div>
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-dot green">✓</div>
+            <div class="tl-text">
+              <div class="tl-main">Credit Scoring Model approved by Risk Committee</div>
+              <div class="tl-meta">Finance · Maria K. · 2 hours ago</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot yellow">⚑</div>
+            <div class="tl-text">
+              <div class="tl-main">Resume Screener flagged — bias review required</div>
+              <div class="tl-meta">HR · James T. · 5 hours ago</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot blue">+</div>
+            <div class="tl-text">
+              <div class="tl-main">Inventory Demand Forecast registered</div>
+              <div class="tl-meta">Operations · Sun L. · Yesterday</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot red">✕</div>
+            <div class="tl-text">
+              <div class="tl-main">Contract Analyzer rejected — GDPR gap identified</div>
+              <div class="tl-meta">Legal · Anna P. · 2 days ago</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot green">✓</div>
+            <div class="tl-text">
+              <div class="tl-main">Churn Predictor data impact assessment passed</div>
+              <div class="tl-meta">Marketing · David O. · 3 days ago</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot blue">⚙</div>
+            <div class="tl-text">
+              <div class="tl-main">IT Security Anomaly Detector moved to Pen-Test stage</div>
+              <div class="tl-meta">IT · Priya N. · 4 days ago</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Workflow Pipeline -->
+      <div class="card">
+        <div class="panel-title">⚡ Governance Workflow — Credit Scoring Model</div>
+        <div class="pipeline">
+          <div class="pipeline-step done">
+            <span class="step-icon">📝</span>
+            <div class="step-info">
+              <div class="step-name">Use Case Registration</div>
+              <div class="step-owner">Finance · Maria K.</div>
+            </div>
+            <div class="step-status done">Complete</div>
+          </div>
+          <div class="pipeline-step done">
+            <span class="step-icon">🔎</span>
+            <div class="step-info">
+              <div class="step-name">Risk Classification</div>
+              <div class="step-owner">Risk Office · Auto-scored</div>
+            </div>
+            <div class="step-status done">Complete</div>
+          </div>
+          <div class="pipeline-step done">
+            <span class="step-icon">⚖️</span>
+            <div class="step-info">
+              <div class="step-name">Legal &amp; Compliance Review</div>
+              <div class="step-owner">Legal · Anna P.</div>
+            </div>
+            <div class="step-status done">Complete</div>
+          </div>
+          <div class="pipeline-step done">
+            <span class="step-icon">🔒</span>
+            <div class="step-info">
+              <div class="step-name">Data Privacy Impact Assessment</div>
+              <div class="step-owner">DPO · Claire M.</div>
+            </div>
+            <div class="step-status done">Complete</div>
+          </div>
+          <div class="pipeline-step active">
+            <span class="step-icon">📊</span>
+            <div class="step-info">
+              <div class="step-name">Model Validation &amp; Testing</div>
+              <div class="step-owner">AI CoE · Tom B.</div>
+            </div>
+            <div class="step-status active">In Progress</div>
+          </div>
+          <div class="pipeline-step wait">
+            <span class="step-icon">✅</span>
+            <div class="step-info">
+              <div class="step-name">Executive Sign-Off</div>
+              <div class="step-owner">CRO · Pending</div>
+            </div>
+            <div class="step-status wait">Waiting</div>
+          </div>
+          <div class="pipeline-step wait">
+            <span class="step-icon">🚀</span>
+            <div class="step-info">
+              <div class="step-name">Production Deployment</div>
+              <div class="step-owner">IT · DevOps team</div>
+            </div>
+            <div class="step-status wait">Waiting</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Register Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Register New AI Use Case</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <div class="field">
+          <label>Use Case Name *</label>
+          <input type="text" id="f-name" placeholder="e.g. Customer Churn Predictor" />
+        </div>
+        <div class="field">
+          <label>Model / System ID</label>
+          <input type="text" id="f-id" placeholder="Auto-generated" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Business Unit *</label>
+          <select id="f-bu">
+            <option value="">Select…</option>
+            <option>Finance</option>
+            <option>HR</option>
+            <option>Operations</option>
+            <option>Legal</option>
+            <option>IT</option>
+            <option>Marketing</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Use Case Owner *</label>
+          <input type="text" id="f-owner" placeholder="Full name" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>AI / ML Type</label>
+          <select id="f-type">
+            <option>Classification</option>
+            <option>Regression</option>
+            <option>NLP / LLM</option>
+            <option>Computer Vision</option>
+            <option>Forecasting</option>
+            <option>Anomaly Detection</option>
+            <option>Generative AI</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Initial Risk Level</label>
+          <select id="f-risk">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+            <option value="critical">Critical</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:1rem">
+        <label>Business Purpose &amp; Expected Impact</label>
+        <textarea id="f-desc" placeholder="Describe what this model does and the intended business outcome…"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Data Sources</label>
+          <input type="text" id="f-data" placeholder="e.g. CRM, ERP, External APIs" />
+        </div>
+        <div class="field">
+          <label>Personal Data Involved?</label>
+          <select id="f-pii">
+            <option>Yes — contains PII</option>
+            <option>No — anonymized</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="registerUseCase()">Register &amp; Start Workflow →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const DATA = [
+    {
+      id: "UC-001", name: "Credit Scoring Model", type: "Classification",
+      bu: "Finance", owner: "Maria K.", risk: "high",
+      status: "approved", progress: [1,1,1,1,1,0,0], updated: "Jun 22, 2026"
+    },
+    {
+      id: "UC-002", name: "Resume Screener", type: "NLP / LLM",
+      bu: "HR", owner: "James T.", risk: "critical",
+      status: "in-review", progress: [1,1,1,2,0,0,0], updated: "Jun 21, 2026"
+    },
+    {
+      id: "UC-003", name: "Inventory Demand Forecast", type: "Forecasting",
+      bu: "Operations", owner: "Sun L.", risk: "low",
+      status: "pending", progress: [1,0,0,0,0,0,0], updated: "Jun 21, 2026"
+    },
+    {
+      id: "UC-004", name: "Contract Analyzer", type: "NLP / LLM",
+      bu: "Legal", owner: "Anna P.", risk: "high",
+      status: "rejected", progress: [1,1,3,0,0,0,0], updated: "Jun 20, 2026"
+    },
+    {
+      id: "UC-005", name: "Security Anomaly Detector", type: "Anomaly Detection",
+      bu: "IT", owner: "Priya N.", risk: "medium",
+      status: "in-review", progress: [1,1,1,1,2,0,0], updated: "Jun 19, 2026"
+    },
+    {
+      id: "UC-006", name: "Customer Churn Predictor", type: "Classification",
+      bu: "Marketing", owner: "David O.", risk: "medium",
+      status: "approved", progress: [1,1,1,1,1,1,1], updated: "Jun 18, 2026"
+    },
+    {
+      id: "UC-007", name: "Fraud Detection Engine", type: "Anomaly Detection",
+      bu: "Finance", owner: "Chen W.", risk: "critical",
+      status: "in-review", progress: [1,1,2,0,0,0,0], updated: "Jun 18, 2026"
+    },
+    {
+      id: "UC-008", name: "Employee Sentiment Analyzer", type: "NLP / LLM",
+      bu: "HR", owner: "Lisa M.", risk: "medium",
+      status: "approved", progress: [1,1,1,1,1,1,1], updated: "Jun 17, 2026"
+    },
+    {
+      id: "UC-009", name: "Predictive Maintenance", type: "Regression",
+      bu: "Operations", owner: "Omar F.", risk: "low",
+      status: "approved", progress: [1,1,1,1,1,1,1], updated: "Jun 16, 2026"
+    },
+    {
+      id: "UC-010", name: "Marketing Campaign Optimizer", type: "Generative AI",
+      bu: "Marketing", owner: "Sara J.", risk: "medium",
+      status: "pending", progress: [1,0,0,0,0,0,0], updated: "Jun 15, 2026"
+    },
+    {
+      id: "UC-011", name: "IT Ticket Auto-Classifier", type: "Classification",
+      bu: "IT", owner: "Raj K.", risk: "low",
+      status: "approved", progress: [1,1,1,1,1,1,1], updated: "Jun 14, 2026"
+    },
+    {
+      id: "UC-012", name: "Price Optimization Model", type: "Regression",
+      bu: "Finance", owner: "Nadia R.", risk: "high",
+      status: "in-review", progress: [1,1,1,2,0,0,0], updated: "Jun 13, 2026"
+    },
+  ];
+
+  let activeFilters = { bu: "all", status: "all", risk: "all", search: "" };
+
+  const buClass = { Finance:"finance", HR:"hr", Operations:"ops", Legal:"legal", IT:"it", Marketing:"marketing" };
+
+  function progressBar(steps) {
+    return steps.map(s => {
+      const cls = s === 1 ? "done" : s === 2 ? "active" : s === 3 ? "fail" : "";
+      return `<div class="ws ${cls}"></div>`;
+    }).join("");
+  }
+
+  function renderTable(data) {
+    const tbody = document.getElementById("registry-body");
+    tbody.innerHTML = data.map(r => `
+      <tr>
+        <td>
+          <div class="model-name">${r.name}</div>
+          <div class="model-id">${r.id} · ${r.type}</div>
+        </td>
+        <td><span class="bu-tag ${buClass[r.bu]||''}">${r.bu}</span></td>
+        <td style="white-space:nowrap">${r.owner}</td>
+        <td><span class="risk-badge ${r.risk}">${r.risk.charAt(0).toUpperCase()+r.risk.slice(1)}</span></td>
+        <td><span class="status-badge ${r.status}">${r.status==='in-review'?'In Review':r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span></td>
+        <td><div class="workflow-steps">${progressBar(r.progress)}</div></td>
+        <td style="color:#94A3B8;font-size:.78rem">${r.updated}</td>
+        <td>
+          <div class="actions">
+            <div class="icon-btn" title="View details" onclick="showToast('Viewing ${r.name}')">👁</div>
+            <div class="icon-btn" title="Edit" onclick="showToast('Edit workflow for ${r.name}')">✏️</div>
+          </div>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  function applyFilters() {
+    activeFilters.search = document.getElementById("search-input").value.toLowerCase();
+    const filtered = DATA.filter(r => {
+      if (activeFilters.bu !== "all" && r.bu !== activeFilters.bu) return false;
+      if (activeFilters.status !== "all" && r.status !== activeFilters.status) return false;
+      if (activeFilters.risk !== "all" && r.risk !== activeFilters.risk) return false;
+      if (activeFilters.search && !r.name.toLowerCase().includes(activeFilters.search) &&
+          !r.id.toLowerCase().includes(activeFilters.search) &&
+          !r.owner.toLowerCase().includes(activeFilters.search)) return false;
+      return true;
+    });
+    renderTable(filtered);
+    updateKPIs(filtered);
+  }
+
+  function updateKPIs(data) {
+    document.getElementById("kpi-approved").textContent = data.filter(r=>r.status==="approved").length;
+    document.getElementById("kpi-review").textContent = data.filter(r=>r.status==="in-review").length;
+    document.getElementById("kpi-risk").textContent = data.filter(r=>r.risk==="high"||r.risk==="critical").length;
+  }
+
+  function filterBU(val, el) {
+    activeFilters.bu = val;
+    document.querySelectorAll("aside .side-item").forEach(e=>e.classList.remove("active"));
+    el.classList.add("active");
+    applyFilters();
+  }
+  function filterStatus(val, el) {
+    activeFilters.status = val;
+    applyFilters();
+  }
+  function filterRisk(val, el) {
+    activeFilters.risk = val;
+    document.querySelectorAll("#risk-pills .pill").forEach(e=>e.classList.remove("active"));
+    el.classList.add("active");
+    applyFilters();
+  }
+
+  function openModal() { document.getElementById("modal").classList.add("open"); }
+  function closeModal() { document.getElementById("modal").classList.remove("open"); }
+
+  function registerUseCase() {
+    const name = document.getElementById("f-name").value.trim();
+    const bu   = document.getElementById("f-bu").value;
+    const owner= document.getElementById("f-owner").value.trim();
+    if (!name || !bu || !owner) { showToast("⚠ Please fill in all required fields"); return; }
+    const risk = document.getElementById("f-risk").value;
+    const type = document.getElementById("f-type").value;
+    const newId = "UC-" + String(DATA.length + 1).padStart(3,"0");
+    DATA.unshift({ id: newId, name, type, bu, owner, risk, status: "pending", progress:[1,0,0,0,0,0,0], updated: "Just now" });
+    closeModal();
+    applyFilters();
+    showToast("✅ " + name + " registered! Workflow started.");
+    ["f-name","f-id","f-owner","f-data"].forEach(id=>document.getElementById(id).value="");
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 3000);
+  }
+
+  // Close modal on overlay click
+  document.getElementById("modal").addEventListener("click", function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Init
+  renderTable(DATA);
+</script>
+</body>
+</html>
